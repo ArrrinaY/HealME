@@ -1,12 +1,9 @@
 {
   "mcp": {
     "servers": {
-      "healme-ai-tester": {
-        "command": "node",
-        "args": ["C:/Users/Ardor/Desktop/HealME_with_MCP/HealME/mcp/server.js"],
-        "env": {
-          "HEALME_URL": "http://127.0.0.1:5500/"
-        }
+      "healme": {
+        "type": "sse",
+        "url": "http://127.0.0.1:7788/mcp/sse"
       }
     }
   }

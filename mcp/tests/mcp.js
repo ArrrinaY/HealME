@@ -1,10 +1,11 @@
-// Интеграционный тест MCP-сервера: общается с ним по stdio, как реальный
-// MCP-клиент (initialize → tools/list → tools/call). Требуется запущенный сайт.
+// Интеграционный тест MCP-сервера на Playwright (server-playwright.js):
+// общается с ним по stdio, как реальный MCP-клиент. Требуется запущенный сайт.
+// Мост на SSE проверяется отдельно — tests/bridge.js.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const serverPath = fileURLToPath(new URL('../server.js', import.meta.url));
+const serverPath = fileURLToPath(new URL('../server-playwright.js', import.meta.url));
 const profileDir = fileURLToPath(new URL('../.profile', import.meta.url));
 fs.rmSync(profileDir, { recursive: true, force: true }); // детерминированный сценарий
 

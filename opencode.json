@@ -1,0 +1,20 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "healme": {
+        "type": "local",
+        "command": [
+          "node",
+          "mcp/server.js",
+          "--stdio"
+        ],
+        "environment": {
+          "MCP_PORT": "7788",
+          "MCP_TOKEN": "healme-local",
+          "HEALME_URL": "http://127.0.0.1:5500/"
+        }
+      }
+    }
+  }
+}

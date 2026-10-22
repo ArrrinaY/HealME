@@ -1,27 +1,25 @@
-/* Открывает HEALME в видимом окне браузера с профилем MCP (mcp/.profile).
- * Показывает те же данные IndexedDB, с которыми работает MCP-сервер:
- * брони, созданные через book_slot / npm run book, видны в «Моих записях».
- * Окно остаётся открытым, пока его не закрыть (или Ctrl+C).
+/* Открывает HEALME в обычном браузере по умолчанию — в вашей вкладке,
+ * с вашим профилем и вашей IndexedDB. Страница сама подключится к MCP-мосту
+ * (js/mcp-bridge.js), если запущен `npm run bridge`.
  *
- * Важно: профиль занят, пока MCP выполняет вызов инструмента —
- * запускайте между вызовами.
+ *   npm run site
  */
-import { chromium } from 'playwright';
-import { PROFILE_DIR, defaultUrl, closeBrowser } from './tools.js';
+import { spawn } from 'node:child_process';
 
-await closeBrowser(); // если в этом процессе остался контекст — освобождаем
+const url = process.env.HEALME_URL || 'http://127.0.0.1:5500/';
 
-// Git Bash в Windows превращает аргумент «#/my» в путь файловой системы —
-// такие аргументы отбрасываем, показываем список записей
-const raw = process.argv[2] || 'my';
-const route = /^#?\/?[a-z0-9][a-z0-9/?=&.-]*$/i.test(raw) ? raw.replace(/^#?\/?/, '#/') : '#/my';
-const url = (process.env.HEALME_URL || defaultUrl).replace(/#.*$/, '') + route;
+const command = process.platform === 'win32'
+  ? ['cmd', ['/c', 'start', '', url]]
+  : process.platform === 'darwin'
+    ? ['open', [url]]
+    : ['xdg-open', [url]];
 
-const context = await chromium.launchPersistentContext(PROFILE_DIR, { headless: false });
-const page = context.pages()[0] || await context.newPage();
-await page.goto(url, { waitUntil: 'load', timeout: 30000 });
-console.log('HEALME открыт в окне браузера:', url);
-console.log('Здесь те же записи, что и у MCP (профиль mcp/.profile). Закройте окно для выхода.');
+const child = spawn(command[0], command[1], { detached: true, stdio: 'ignore' });
+child.on('error', err => {
+  console.error('Не удалось открыть браузер:', err.message);
+  console.error('Откройте вручную:', url);
+});
+child.unref();
 
-await new Promise(resolve => context.on('close', resolve));
-process.exit(0);
+console.log('Открываю ' + url);
+console.log('Если запущен `npm run bridge`, в левом нижнем углу появится «MCP подключён».');

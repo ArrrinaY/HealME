@@ -1,7 +1,7 @@
 /* HEALME ServiceWorker
  * Кэширует оболочку приложения и позволяет открыть интерфейс без сети.
  */
-const CACHE = 'healme-shell-v2';
+const CACHE = 'healme-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const APP_SHELL = [
   './js/app.js',
   './js/data.js',
   './js/db.js',
+  './js/mcp-actions.js',
+  './js/mcp-bridge.js',
   './js/shared-worker.js',
   './assets/logo-dark.png',
   './assets/logo-white.png'
@@ -34,6 +36,11 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  // MCP-мост работает на другом порту (127.0.0.1:7788): не перехватываем его
+  // EventSource/POST и вообще не трогаем чужие источники.
+  if (url.origin !== self.location.origin || url.pathname.endsWith('/events')) return;
 
   event.respondWith(
     caches.match(event.request).then(cached => {
