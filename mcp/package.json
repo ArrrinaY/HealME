@@ -1,17 +1,14 @@
 {
-  "name": "healme-mcp-bridge",
-  "version": "3.0.0",
+  "name": "healme-mcp-tester",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "MCP-сервер HEALME: заполняет форму на открытой вкладке сайта через SSE-мост",
+  "description": "MCP-сервер для AI-тестирования и бронирования слотов HEALME",
   "scripts": {
     "start": "node server.js",
-    "bridge": "node server.js",
-    "start:stdio": "node server.js --stdio",
-    "start:playwright": "node server-playwright.js",
-    "site": "node show.mjs",
     "book": "node book.mjs",
-    "test": "node tests/smoke.js && node tests/booking.js && node tests/mcp.js && node tests/bridge.js"
+    "show": "node show.mjs",
+    "test": "node tests/smoke.js && node tests/booking.js && node tests/mcp.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

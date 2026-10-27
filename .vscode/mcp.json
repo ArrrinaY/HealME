@@ -1,8 +1,12 @@
 {
   "servers": {
-    "healme": {
-      "type": "sse",
-      "url": "http://127.0.0.1:7788/mcp/sse"
+    "healme-ai-tester": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/mcp/server.js"],
+      "env": {
+        "HEALME_URL": "http://127.0.0.1:5500/"
+      }
     }
   }
 }

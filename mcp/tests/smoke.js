@@ -6,15 +6,6 @@ const browser = await chromium.launch({ headless: true });
 
 const errors = [];
 
-// MCP-мост — необязательный локальный сервис на 127.0.0.1:7788. Если он не
-// запущен, js/mcp-bridge.js честно пытается подключиться, и браузер пишет в
-// консоль сетевую ошибку. Это ожидаемо и не является ошибкой приложения.
-const expected = [
-  /net::ERR_CONNECTION_REFUSED/,
-  /EventSource's response has a MIME type/
-];
-const isExpected = text => expected.some(re => re.test(text));
-
 try {
   const page = await browser.newPage();
 
@@ -23,7 +14,7 @@ try {
   });
 
   page.on('console', message => {
-    if (message.type() === 'error' && !isExpected(message.text())) {
+    if (message.type() === 'error') {
       errors.push(message.text());
     }
   });

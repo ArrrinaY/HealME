@@ -1,11 +1,13 @@
-/* Быстрая бронь через SSE-мост — без MCP-клиента и без Playwright.
- * Нужны: запущенный MCP-сервер (npm run bridge) и открытая вкладка HEALME.
- * Скрипт отправляет на мост те же команды, что и AI: open_form → fill_form → click_submit.
+/* Быстрая бронь слота из командной строки — без MCP-клиента.
+ * Использует те же инструменты, что и MCP-сервер (tools.js).
  *
  * Примеры:
  *   npm run book -- --psy maria --name "Анна Смирнова" --email anna@mail.ru
  *   npm run book -- --psy "Игорь Соколов" --name Анна --email a@ya.ru --day 2026-10-20 --time 15:30
+ *   node book.mjs --psy elena --name Анна --email a@ya.ru        (день и время подберутся сами)
  */
+import { bookSlot, getFreeSlots, closeBrowser } from './tools.js';
+
 const argv = process.argv.slice(2);
 const arg = name => {
   const i = argv.indexOf('--' + name);
@@ -20,7 +22,6 @@ const name = arg('name');
 const email = arg('email');
 const day = arg('day');
 const time = arg('time');
-const comment = arg('comment');
 
 if (!name || !email) {
   console.error('Нужно указать --name и --email. Например:\n' +
@@ -28,42 +29,23 @@ if (!name || !email) {
   process.exit(2);
 }
 
-const base = process.env.MCP_BRIDGE || 'http://127.0.0.1:7788';
-const token = process.env.MCP_TOKEN || 'healme-local';
-
-async function call(action, args = {}) {
-  const res = await fetch(base + '/command', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-mcp-token': token },
-    body: JSON.stringify({ action, args })
-  });
-  if (!res.ok) throw new Error('Мост ответил HTTP ' + res.status + ' — проверьте MCP_TOKEN');
-  return res.json();
-}
+const url = process.env.HEALME_URL || 'http://127.0.0.1:5500/';
 
 try {
-  const opened = await call('open_form', { psychologist, day, time });
-  if (!opened.ok) {
-    console.error('Не удалось открыть форму:', opened.error);
-    process.exit(1);
-  }
-  console.log(`Форма открыта: ${opened.psychologist.name}, ${opened.day} ${opened.time}`);
-
-  const filled = await call('fill_form', { name, email, comment, consent: true });
-  if (!filled.ok) {
-    console.error('Не удалось заполнить форму:', filled.error);
-    process.exit(1);
+  if (!day || !time) {
+    const slots = await getFreeSlots({ psychologist, url });
+    if (!slots.ok) { console.error(slots.error); process.exit(1); }
+    if (!day) console.log(`Свободные дни у «${slots.psychologist.name}»: ${slots.days.map(d => d.day).join(', ')}`);
   }
 
-  const result = await call('click_submit');
+  const result = await bookSlot({ psychologist, name, email, day, time, url });
   if (!result.ok) {
     console.error('Бронь не удалась:', result.error);
+    if (result.freeSlots) console.error('Свободные слоты:', result.freeSlots.join(', '));
     process.exit(1);
   }
-  console.log('Запись создана:', JSON.stringify(result.booking));
-  console.log('Хранилище: IndexedDB браузера (healme/kv), запись видна в «Моих записях».');
-} catch (e) {
-  console.error(String((e && e.message) || e));
-  console.error('Проверьте, что запущены `npm run bridge` и сайт (python server.py), а вкладка HEALME открыта.');
-  process.exit(1);
+  console.log(result.message);
+  console.log('Запись в IndexedDB:', JSON.stringify(result.booking));
+} finally {
+  await closeBrowser();
 }
